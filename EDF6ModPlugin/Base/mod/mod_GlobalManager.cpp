@@ -54,12 +54,38 @@ void* __fastcall MODGlobalManager_CheckEggBreak(PXGS_System pSys, void* pData) {
 	// end
 }
 
+bool __fastcall MODGlobalManager_CheckEnemyDeath(PXGS_System pSys) {
+	auto p = g_MODGlobalManager;
+	if (!p) return false;
+
+	UINT time = (pSys->m_gameTime * 2);
+
+	AcquireSRWLockExclusive(&p->m_enemyDeathLock);
+
+	if (p->m_enemyDeathTime != time) {
+		p->m_enemyDeathTime = time;
+		p->m_enemyDeathCount = 1;
+		ReleaseSRWLockExclusive(&p->m_enemyDeathLock);
+		return false;
+	} else {
+		auto count = ++p->m_enemyDeathCount;
+		ReleaseSRWLockExclusive(&p->m_enemyDeathLock);
+		if (count > 30) {
+			return true;
+		}
+		return false;
+	}
+}
+
 void MODGlobalManager_t::InitLock() {
 	InitializeSRWLock(&m_eggBreakLock);
+	InitializeSRWLock(&m_enemyDeathLock);
 }
 
 void MODGlobalManager_t::Reset() {
 	//ZeroMemory(this, sizeof(MODGlobalManager_t));
 	m_eggBreakTime = 0;
 	m_eggBreakCount = 0;
+	m_enemyDeathTime = 0;
+	m_enemyDeathCount = 0;
 }

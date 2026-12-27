@@ -75,7 +75,11 @@ static_assert(sizeof(XGS_GameObjectBase_t) == 0x5C0);
 
 void __fastcall XGS_GameObjectBase_Initialize(PBYTE hmodDLL);
 
+
+void __fastcall SceneObject_Remove(P_XGS_SceneObject pIn);
+
 extern "C" {
 	void __fastcall GameObjectBase_SetInvincible(P_XGS_GameObjectBase pIn, int isYes);
 	void __fastcall GameObjectBase_SetIgnoreDamageEventMode(P_XGS_GameObjectBase pIn, int isYes);
 }
+void __fastcall GameObjectBase_WaitLock(P_XGS_GameObjectBase pIn);

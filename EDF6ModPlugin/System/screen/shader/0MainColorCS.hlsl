@@ -598,6 +598,7 @@ void CS_main(uint3 threadID : SV_DispatchThreadID) {
 						if (spotAtten > 0.0) {
 							// line 234-239
 							float atten = 1.0 - dist * light.m_inv_radius;
+							atten = max(atten, 0);
 							float light_curve = light.m_curve;
 							float finalAtten = pow(atten, light_curve);
 							// line 240-242
@@ -752,25 +753,40 @@ void CS_main(uint3 threadID : SV_DispatchThreadID) {
 #ifdef _AddMetallic
 #ifdef _AddVolumetricLight
 		specular_accum *= envColor * specRoughness.x * 0.05;
+		if (g_shadow_intensity < 0.0001){
+			specular_accum *= 4;
+		}
 #else
 		specular_accum *= envColor * specRoughness.x * 0.125;
 #endif
 #endif
 
 		float3 specAccum = g_specular_accumulate[pixel] + specular_accum;
+
 		color = finalColor + specAccum;
 
 #ifdef _AddBlackBorder
 		color = AddBlackBorder(color, pixel, 0.75, 2, 0.5);
 #endif
+
+		if (g_shadow_intensity < 0.0001){
+			color *= (1.0 - fogWeight);
+			float3 UGspecAccum = g_specular_accumulate[pixel];
+#ifdef _AddVolumetricLight
+			UGspecAccum *= 4;
+#endif
+			color += UGspecAccum;
+		}
 	} else {
 		// line 358-361
 		color = NoAOColor(pixel);
 	}
 
 	// line 363-367
-	color = max(color, fogBrightWeight * g_xgl_brightness_fog_color.xyz);
-	color = lerp(color, g_xgl_fog_color.xyz, fogWeight);
+	if (g_shadow_intensity >= 0.0001){
+		color = max(color, fogBrightWeight * g_xgl_brightness_fog_color.xyz);
+		color = lerp(color, g_xgl_fog_color.xyz, fogWeight);
+	}
 
 	g_color_out[pixel] = float4(color, fadeInv);
 }

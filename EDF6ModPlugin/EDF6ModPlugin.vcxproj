@@ -167,7 +167,9 @@
     <ClInclude Include="ASFunc\ASFunc_HookMap.h" />
     <ClInclude Include="ASFunc\ASFunc_MissionLink.h" />
     <ClInclude Include="ASFunc\ASFunc_OriginalFunctions.h" />
+    <ClInclude Include="ASMCommonData.hpp" />
     <ClInclude Include="Base\base_baseObject.h" />
+    <ClInclude Include="Base\g_gameSync.h" />
     <ClInclude Include="Base\mod\mod_GlobalManager.h" />
     <ClInclude Include="Base\mod_inlineData.hpp" />
     <ClInclude Include="Base\base_LinkedList.h" />
@@ -220,8 +222,10 @@
     <ClInclude Include="EDF\Class\EDFSoldierHeavyArmor.h" />
     <ClInclude Include="EDF\EDFSoldierClass.h" />
     <ClInclude Include="EDF\Vehicle\EDFVehicle403_Tank.h" />
+    <ClInclude Include="EDF\Vehicle\EDFVehicle404_Tank.h" />
     <ClInclude Include="EDF\Vehicle\EDFVehicleClass.h" />
     <ClInclude Include="Enemy\0BaseEnemy.h" />
+    <ClInclude Include="Enemy\1EnemyCommon.h" />
     <ClInclude Include="Enemy\Insect\GiantAntEgg.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="pch.h" />
@@ -252,6 +256,8 @@
     <ClInclude Include="System\screen\DLSS\lib\nvsdk_ngx_params.h" />
     <ClInclude Include="System\screen\DLSS\lib\nvsdk_ngx_params_dlssg.h" />
     <ClInclude Include="System\screen\DLSS\lib\nvsdk_ngx_vk.h" />
+    <ClInclude Include="System\screen\DLSS\xess\xess.h" />
+    <ClInclude Include="System\screen\DLSS\xess\xess_vk.h" />
     <ClInclude Include="updateMainSystem.hpp" />
     <ClInclude Include="updateMissionPack.hpp" />
     <ClInclude Include="utiliy.h" />
@@ -273,6 +279,7 @@
     <ClCompile Include="Base\g_criFS.cpp" />
     <ClCompile Include="Base\g_DXresource.cpp" />
     <ClCompile Include="Base\g_gameFunc.cpp" />
+    <ClCompile Include="Base\g_gameSync.cpp" />
     <ClCompile Include="Base\g_sgoData.cpp" />
     <ClCompile Include="Base\g_system.cpp" />
     <ClCompile Include="Base\g_velocityCommon.cpp" />
@@ -312,8 +319,10 @@
     <ClCompile Include="EDF\Class\EDFSoldierCommon.cpp" />
     <ClCompile Include="EDF\Class\EDFSoldierHeavyArmor.cpp" />
     <ClCompile Include="EDF\Vehicle\EDFVehicle403_Tank.cpp" />
+    <ClCompile Include="EDF\Vehicle\EDFVehicle404_Tank.cpp" />
     <ClCompile Include="EDF\Vehicle\EDFVehicleClass.cpp" />
     <ClCompile Include="Enemy\0BaseEnemy.cpp" />
+    <ClCompile Include="Enemy\1EnemyCommon.cpp" />
     <ClCompile Include="Enemy\Insect\GiantAntEgg.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -350,9 +359,11 @@
     <MASM Include="EDF\Class\EDFSoldierHeavyArmorASM.asm" />
     <MASM Include="EDF\EDFCommonFunctionASM.asm" />
     <MASM Include="EDF\Vehicle\EDFVehicle403_TankASM.asm" />
+    <MASM Include="EDF\Vehicle\EDFVehicle404_TankASM.asm" />
     <MASM Include="Enemy\Insect\GiantAntEggASM.asm" />
     <MASM Include="System\0BaseSystemASM.asm" />
     <MASM Include="System\screen\0D3D11ASM.asm" />
+    <MASM Include="System\screen\1FullAOASM.asm" />
     <MASM Include="System\screen\DLSS\1SetBufferSizeASM.asm" />
     <MASM Include="updateMainSystem.asm" />
     <MASM Include="updateMissionPack1.asm" />
@@ -363,6 +374,7 @@
   </ItemGroup>
   <ItemGroup>
     <Library Include="System\screen\DLSS\lib\nvsdk_ngx_d.lib" />
+    <Library Include="System\screen\DLSS\xess\libxess.lib" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

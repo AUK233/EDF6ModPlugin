@@ -12,7 +12,6 @@
 
 extern "C" {
 	void __fastcall ASMaddAngelScriptFunction();
-	extern uintptr_t ptr_edf20B2988;
 }
 
 
@@ -32,29 +31,14 @@ void hook_addAngelScriptFunction(PBYTE hmodDLL) {
 	ASFunc_MissionLink_Initialize();
 }
 
-namespace angelscriptFunc {
-	void GivePlayerBox(int armor, int weapon) {
-		Pedf20B2988 p20B2988 = *(Pedf20B2988*)ptr_edf20B2988;
-
-		p20B2988->TotalWeaponBox += weapon;
-		p20B2988->AcquiredWeaponBox += weapon;
-
-		p20B2988->TotalArmorBox += armor;
-		p20B2988->AcquiredArmorBox += armor;
-
-		/*std::wstring wstr = L"GivePlayerBox(" + std::to_wstring(armor) + L")";
-		MessageBoxW(nullptr, wstr.c_str(), L"check", MB_OK);*/
-	}
-// end
-}
-
-
 extern "C" void __fastcall AngelScript_RegisterGlobalFunction(void* asCScriptEngine, asCScriptEngine_RegisterGlobalFunction callc) {
 	using namespace angelscriptFunc;
 
 	asSFuncPtr funcPtr(2);
 	funcPtr.ptr.f.func = (asFUNCTION_t)GivePlayerBox;
 	callc(asCScriptEngine, "void GivePlayerBox(int, int)", funcPtr, asCALL_CDECL, 0);
+	funcPtr.ptr.f.func = (asFUNCTION_t)GivePlayerBonusBox;
+	callc(asCScriptEngine, "void GivePlayerBonusBox(int)", funcPtr, asCALL_CDECL, 0);
 
 	funcPtr.ptr.f.func = (asFUNCTION_t)SetEnvAdditionalLightIntensity;
 	callc(asCScriptEngine, "void SetEnvAdditionalLightIntensity(int, float)", funcPtr, asCALL_CDECL, 0);

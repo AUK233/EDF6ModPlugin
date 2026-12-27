@@ -1,14 +1,17 @@
 #pragma once
 #pragma comment(lib, "DXGI.lib")
 #include "0SL_common.h"
+#include "0SL_PostProcess.h"
+#include "System/0GDXGI.h"
+
 #include "lib/nvsdk_ngx.h"
 #include "lib/nvsdk_ngx_defs.h"
 #include "lib/nvsdk_ngx_params.h"
 #include "lib/nvsdk_ngx_helpers.h"
 #include "lib/nvsdk_ngx_helpers_dlssg_d3d.h"
-#include "0SL_PostProcess.h"
 
-#include "System/0GDXGI.h"
+#include "xess/xess_vk.h"
+
 
 constexpr auto D3D12WrappedBackBuffersCount = 3;
 constexpr auto DLSSMaxMultiFrameCount = 5;
@@ -29,6 +32,11 @@ namespace D3D {
 		};
 		bool m_bIsSplitScreen, m_bNeedFG, m_bNeednoSleep;
 		PslVulkanAPI vk;
+		// xess =================================================
+		SRWLOCK m_xessLogLock;
+		xess_context_handle_t m_xessContext; // it must load libxess.dll!
+		xess_quality_settings_t m_XessMode;
+		// xess end =============================================
 
 		// dlss =================================================
 		NVSDK_NGX_Parameter* m_srParameters;
@@ -74,6 +82,11 @@ namespace D3D {
 		void __fastcall D3D12CommandEnd();
 		void __fastcall D3D12WaitFinish();
 		void __fastcall D3D12SetPresentBuffer();
+
+		UINT32 __fastcall XessInit();
+		void __fastcall GetXessMode(int in);
+		void __fastcall GetXessResolution(UINT Width, UINT Height);
+		xess_result_t __fastcall XessSetFeature(UINT Width, UINT Height);
 
 		void __fastcall GetDLSSMode(int in);
 		void __fastcall GetDLSSResolution(UINT Width, UINT Height);

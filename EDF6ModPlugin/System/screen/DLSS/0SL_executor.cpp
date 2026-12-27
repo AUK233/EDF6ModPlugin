@@ -263,6 +263,95 @@ namespace D3D {
 		D3D12WaitFinish();
 	}
 
+	UINT32 __fastcall StreamLineProcessor_t::XessInit() {
+		auto status = xessVKCreateContext(vk->m_vkInstance, vk->m_vkPhysDevice, vk->m_vkDevice, &m_xessContext);
+
+		return UINT32(-status);
+	}
+
+	void __fastcall StreamLineProcessor_t::GetXessMode(int in) {
+		switch (in) {
+		case 1:
+			m_XessMode = XESS_QUALITY_SETTING_AA;
+			return;
+		case 2:
+			m_XessMode = XESS_QUALITY_SETTING_QUALITY;
+			return;
+		case 3:
+			m_XessMode = XESS_QUALITY_SETTING_BALANCED;
+			return;
+		case 4:
+			m_XessMode = XESS_QUALITY_SETTING_PERFORMANCE;
+			return;
+		case 5:
+			m_XessMode = XESS_QUALITY_SETTING_ULTRA_PERFORMANCE;
+			return;
+		default:
+			m_XessMode = XESS_QUALITY_SETTING_AA;
+			return;
+		}
+	}
+
+	void __fastcall StreamLineProcessor_t::GetXessResolution(UINT Width, UINT Height) {
+		m_inputResolution[0] = Width;
+		m_inputResolution[1] = Height;
+		m_outResolution[0] = Width;
+		m_outResolution[1] = Height;
+
+		GetXessMode(Config_DLSS);
+
+		if (m_XessMode == XESS_QUALITY_SETTING_AA) return;
+
+		xess_2d_t outputResolution = { Width, Height };
+		xess_2d_t optimalInputResolution = {};
+		xess_2d_t minInputResolution = {};
+		xess_2d_t maxInputResolution = {};
+
+		auto status = xessGetOptimalInputResolution(
+			m_xessContext, &outputResolution, m_XessMode,
+			&optimalInputResolution,
+			&minInputResolution, &maxInputResolution
+		);
+
+		if (status == XESS_RESULT_SUCCESS) {
+			m_inputResolution[0] = optimalInputResolution.x;
+			m_inputResolution[1] = optimalInputResolution.y;
+		}
+#if defined(SLDEBUG)
+		else {
+			std::wstring hrText = std::format(L"xessGetOptimalInputResolution Error Code: {:X}.", (UINT32)(-status));
+			MessageBoxW(NULL, hrText.c_str(), L"error", MB_OK);
+		}
+#endif
+	}
+
+	xess_result_t __fastcall StreamLineProcessor_t::XessSetFeature(UINT Width, UINT Height) {
+		if (!m_xessContext) {
+			auto xessResult = XessInit();
+			if (xessResult != XESS_RESULT_SUCCESS) {
+				m_status = StreamLineProcessorStatus_t::eFailed;
+				return XESS_RESULT_ERROR_UNINITIALIZED;
+			}
+		}
+
+		GetXessResolution(Width, Height);
+
+		xess_vk_init_params_t xessInitParams = {};
+		//memset(&xessInitParams, 0, sizeof(xessInitParams));
+		xessInitParams.outputResolution = { m_outResolution[0], m_outResolution[1] };
+		xessInitParams.qualitySetting = m_XessMode;
+		xessInitParams.initFlags = XESS_INIT_FLAG_NONE;
+		xessInitParams.tempBufferHeap = VK_NULL_HANDLE;
+		xessInitParams.tempTextureHeap = VK_NULL_HANDLE;
+
+		if (m_XessMode == XESS_QUALITY_SETTING_AA) {
+			xessInitParams.initFlags |= XESS_INIT_FLAG_HIGH_RES_MV;
+		}
+
+		auto xessStatus = xessVKInit(m_xessContext, &xessInitParams);
+		return xessStatus;
+	}
+
 	void __fastcall StreamLineProcessor_t::GetDLSSMode(int in) {
 		// NVSDK_NGX_PerfQuality_Value_UltraQuality has been removed
 		switch (in) {
@@ -288,6 +377,11 @@ namespace D3D {
 	}
 
 	void __fastcall StreamLineProcessor_t::GetDLSSResolution(UINT Width, UINT Height){
+		if (m_xessContext) {
+			GetXessResolution(Width, Height);
+			return;
+		}
+
 		m_inputResolution[0] = Width;
 		m_inputResolution[1] = Height;
 		m_outResolution[0] = Width;
@@ -366,7 +460,7 @@ namespace D3D {
 
 		Reset();
 		ReleaseFeature();
-		if (!GetParameters()) return;
+		if (!m_xessContext && !GetParameters()) return;
 
 		GetDLSSResolution(Width, Height);
 
@@ -427,26 +521,43 @@ namespace D3D {
 
 			D3D12CommandEnd();
 			break;
-		case StreamLineProcessorStatus_t::eVULKAN:
+		case StreamLineProcessorStatus_t::eVULKAN: {
 			vk->VK_Enter();
 
-			NGX_VULKAN_CREATE_DLSS_EXT(vk->m_vkCMDlist, 0, 0, &m_srFeature, m_srParameters, &DlssCreateParams);
+			NVSDK_NGX_Result slresult = NVSDK_NGX_Result_Fail;
+			if (!m_xessContext) {
+				slresult = NGX_VULKAN_CREATE_DLSS_EXT(vk->m_vkCMDlist, 0, 0, &m_srFeature, m_srParameters, &DlssCreateParams);
+			}
 
-			if (multiFrameCount && playerCount == 1) {
-				if (multiFrameCount > DLSSMaxMultiFrameCount) {
-					m_multiFrameCount = DLSSMaxMultiFrameCount;
-				} else {
-					m_multiFrameCount = multiFrameCount;
+			if (slresult == NVSDK_NGX_Result_Success) {
+				// if has frame generation
+				if (multiFrameCount && playerCount == 1) {
+					if (multiFrameCount > DLSSMaxMultiFrameCount) {
+						m_multiFrameCount = DLSSMaxMultiFrameCount;
+					} else {
+						m_multiFrameCount = multiFrameCount;
+					}
+
+					DlssGCreateParams.NativeBackbufferFormat = VK_FORMAT_R8G8B8A8_UNORM;
+					NGX_VK_CREATE_DLSSG(vk->m_vkCMDlist, 0, 0, &m_fgFeature, m_fgParameters, &DlssGCreateParams);
+
+					m_bNeedFG = true;
 				}
+				// end
+			} else {
+				auto xessStatus = XessSetFeature(Width, Height);
 
-				DlssGCreateParams.NativeBackbufferFormat = VK_FORMAT_R8G8B8A8_UNORM;
-				NGX_VK_CREATE_DLSSG(vk->m_vkCMDlist, 0, 0, &m_fgFeature, m_fgParameters, &DlssGCreateParams);
-
-				m_bNeedFG = true;
+#if defined(SLDEBUG)
+				if (xessStatus != XESS_RESULT_SUCCESS) {
+					std::wstring hrText = std::format(L"XeSS Init Error Code: {:X}.\nDLSS Create Error Code: {:X}.\n", (UINT32)(-xessStatus), int(slresult) & NVSDK_NGX_Result_Fail);
+					MessageBoxW(NULL, hrText.c_str(), L"error", MB_OK);
+				}
+#endif
 			}
 
 			vk->VK_Leave(VK_NULL_HANDLE);
 			break;
+		}
 		default: break;
 		}
 	}
@@ -462,7 +573,12 @@ namespace D3D {
 			NVSDK_NGX_D3D12_Shutdown1(nullptr);
 			break;
 		case StreamLineProcessorStatus_t::eVULKAN:
-			NVSDK_NGX_VULKAN_Shutdown1(nullptr);
+			if (m_xessContext) {
+				xessDestroyContext(m_xessContext);
+				m_xessContext = nullptr;
+			} else {
+				NVSDK_NGX_VULKAN_Shutdown1(nullptr);
+			}
 			break;
 		default: break;
 		}
@@ -606,6 +722,25 @@ namespace D3D {
 	}
 
 	void __fastcall StreamLineProcessor_t::EvaluateSR(PAddPostProcess pPP, NVSDK_NGX_VK_DLSS_Eval_Params& D3DvkDlssEvalParams, int playerIndex) {
+		if (m_xessContext) {
+			xess_vk_execute_params_t execParams;
+			memset(&execParams, 0, sizeof(xess_vk_execute_params_t));
+
+			memcpy(&execParams.colorTexture, &pPP->m_ColorRes[playerIndex].vk->Resource.ImageViewInfo, sizeof(xess_vk_image_view_info));
+			memcpy(&execParams.velocityTexture, &pPP->m_MotionVectorRes.vk->Resource.ImageViewInfo, sizeof(xess_vk_image_view_info));
+			memcpy(&execParams.depthTexture, &pPP->m_DepthRes[playerIndex].vk->Resource.ImageViewInfo, sizeof(xess_vk_image_view_info));
+			memcpy(&execParams.outputTexture, &pPP->m_MidColorRes[playerIndex].vk->Resource.ImageViewInfo, sizeof(xess_vk_image_view_info));
+
+			execParams.jitterOffsetX = v_jitter[0];
+			execParams.jitterOffsetY = v_jitter[1];
+			execParams.exposureScale = 1.0f;
+			execParams.resetHistory = D3DvkDlssEvalParams.InReset;
+			execParams.inputWidth = m_inputResolution[0];
+			execParams.inputHeight = m_inputResolution[1];
+
+			xessVKExecute(m_xessContext, vk->m_vkCMDlist, &execParams);
+			return;
+		}
 
 		D3DvkDlssEvalParams.Feature.pInColor = pPP->m_ColorRes[playerIndex].vk;
 		D3DvkDlssEvalParams.Feature.pInOutput = pPP->m_MidColorRes[playerIndex].vk;

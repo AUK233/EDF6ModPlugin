@@ -31,6 +31,7 @@ static_assert(offsetof(NEW_AssultSoldier_t, m_rollingNoDamageDuration) == 0x209C
 
 constexpr float c_AssultSoldier_rollingDistance = 30; // old is 24
 constexpr int c_AssultSoldier_rollingMODDuration = 8;
+constexpr int c_AssultSoldier_rollingNoDamageDuration = 3;
 
 void __fastcall EDF_HookFunction_AssultSoldier(PBYTE hmodDLL);
 

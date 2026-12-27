@@ -56,6 +56,7 @@ cbuffer xgl_additional_light_setting : register(b2) {
 //===========================================================
 Texture2D<float4> g_color : register(t0);
 Texture2D<float3> g_normalXYZ : register(t2);
+Texture2D<float2> g_metallic_roughness : register(t3);
 Texture2D<float4> g_viewXYZ_id : register(t4);
 Texture2DArray<float> g_shadow_depth : register(t15);
 
@@ -139,6 +140,7 @@ static const float VOL_MAX_DISTANCE   = 240.0;  // 最大积分距离(米)
 static const float VOL_HEIGHT_FALLOFF = 0.0125;  // 高度雾衰减(1/米), 0=关闭
 static const float VOL_MIN_COS        = -0.2;   // 视线与太阳夹角余弦下限, 用于跳过
 static const float VOL_PHASE_MAX      = 2;   // 相函数上限, 防朝阳过曝
+static const float VOL_MIN_FACTOR = 0.1; // 最小的光照因子
 
 float VolumetricDither(uint2 pixel) {
 	// Interleaved Gradient Noise: 静态抖动, 打散步进条带
@@ -196,7 +198,7 @@ float3 ComputeVolumetricLight(float3 viewPos, float3 worldPos, float3 cameraPos,
 
 	// 2. 太阳高度对穿透力的影响
 	// 假设 toLightView 是光照方向
-	float sunHeight = toLightView.y; 
+	float sunHeight = -toLightView.y; 
 	// 太阳越高，光穿透力越强（正午）；越低，光被大地遮挡越多（黄昏）
 	float sunHeightFactor = saturate(sunHeight + 0.5); 
 
@@ -221,10 +223,12 @@ float3 ComputeVolumetricLight(float3 viewPos, float3 worldPos, float3 cameraPos,
 	for (int i = 0; i < VOL_STEPS; i++) {
 		float dist = (i + offset) * stepLen;
 		float frac = dist / rayLen;
+#ifdef _ComplexShadows
 		float3 pView = viewPos * frac; // 视空间射线上的点
 		float shadow = CalculateShadow(float4(pView, 1.0));
-		//shadow = max(shadow, 0.2);
-
+#else
+		float shadow = 1;
+#endif
 		float density = 1.0;
 		if (VOL_HEIGHT_FALLOFF > 0.0) {
 			float3 pWorld = lerp(cameraPos, worldPos, frac);
@@ -238,8 +242,16 @@ float3 ComputeVolumetricLight(float3 viewPos, float3 worldPos, float3 cameraPos,
 		accum += shadow * density;
 	}
 
-	float scattered = accum * stepLen * VOL_DENSITY * VOL_INTENSITY;
-	return lightColor * (scattered * phase);
+	// float scattered = accum * stepLen * VOL_DENSITY * VOL_INTENSITY;
+	// return lightColor * (scattered * phase);
+
+	// 控制整体体积光浓度
+	float vol_density = 0.015; 
+	float opticalDepth = accum * stepLen * vol_density;
+	// 指数透射（告别近景死黑，告别远景死白）
+	float transmittance = 1.0 - exp(-opticalDepth);
+	// 返回最终光照
+	return lightColor * transmittance * phase;
 }
 //===========================================================
 [numthreads(16, 16, 1)]
@@ -258,6 +270,11 @@ void CS_main(uint3 threadID : SV_DispatchThreadID)
 #ifndef _NoVolumetricLight
 	float4 viewPos = float4(g_viewXYZ_id[pixel].xyz, 1);
 	bool isSky = (abs(viewPos.z) >= 65500.0);
+
+	// if(abs(viewPos.z) > 1001.50525){
+	// 	g_dest[pixel] = float4(blended_color, 1.0f);
+	// 	return;
+	// }
 	
 	float3 worldPos;
 	worldPos.x = dot(viewPos, g_xgl_view_inverse[0]);
@@ -275,6 +292,10 @@ void CS_main(uint3 threadID : SV_DispatchThreadID)
 
 	float fogWeight = fog.x * g_xgl_fog_color.w;
 	float fadeInv = 1.0 - saturate(fade);
+	if (fogWeight > 0.985){
+		g_dest[pixel] = float4(blended_color, 1.0f);
+		return;
+	}
 
 	float3 volColor = ComputeVolumetricLight(viewPos.xyz, worldPos, cameraPos, pixel, isSky);
 
@@ -284,33 +305,56 @@ void CS_main(uint3 threadID : SV_DispatchThreadID)
 	// float volAtten = lerp(skyAtten, geoAtten, color.w); // w=1 几何体, w=0 天空
 	//float volAtten = isSky ? (1.0 - fogWeight) : fadeInv * (1.0 - fogWeight);
 
+	float3 base_color = blended_color;
+	// if (!isSky){
+	// 	blended_color *= 0.75;
+	// }
+	blended_color *= 0.75;
 	float volAtten = (1.0 - fogWeight); 
 	volColor *= volAtten;
-
-	float3 base_color = blended_color;
-	if (!isSky && abs(viewPos.z) < 1001.50525){
-		blended_color *= 0.75;
-	}
 	
-	blended_color += volColor;
-
-	float3 normal = g_normalXYZ[pixel].xyz;
 	if (!isSky) {
-		float normalLen = length(normal);
-		if(normalLen > 0.01){
-			// 这不是天空，是实体表面
-			// 计算表面朝向太阳的程度（0~1）
-			float NdotL = saturate(dot(-(normal / normalLen), g_xgl_light[0].m_vector));
-			
-			// 如果表面朝向太阳，给它增加额外的亮度和光晕
-			if (NdotL > 0.0) {
-				float3 vol_color = saturate(base_color * 0.25) * volColor * 100;
-				vol_color = vol_color / (1 + vol_color * 2);
-				blended_color += vol_color * NdotL;
-			}
-		}
+		float NdotL = 0;
+		float3 normal = g_normalXYZ[pixel].xyz;
 
-		blended_color = lerp(blended_color, g_xgl_fog_color.xyz, fogWeight);
+		float normalLen = length(normal);
+		if(normalLen > 0.000001){
+			NdotL = dot(-normal, g_xgl_light[0].m_vector);
+		}
+		float normalFactor = max(NdotL, VOL_MIN_FACTOR);
+		float lightFactor = 1;
+		if (NdotL < 0.707 && abs(viewPos.z) >= 120){ // 45d,  
+			lightFactor = normalFactor;
+		}
+#ifdef _ComplexShadows
+		float shadowFactor = 1;
+#else
+		float shadowFactor = CalculateShadow(viewPos);
+#endif
+		
+		float2 mr = g_metallic_roughness[pixel];
+		float3 vol_color = 0;
+
+		float3 absNormal = abs(normal);
+		bool badNormal = (absNormal.x < 0.5) && (absNormal.x < 0.5) && (absNormal.x < 0.5);
+		if (mr.g > 0.9999 && badNormal) {
+			float leafDirection = (normal.g - normal.r) * 5;
+			float treeSunlitMask = saturate(leafDirection);
+			float colorFactor = lerp(0.1, 1.0, treeSunlitMask);
+			vol_color = base_color * colorFactor * volColor * 10; 
+			lightFactor = 0;
+		}
+		else {
+			vol_color = base_color * 0.125 * volColor * 100; 
+			vol_color += vol_color * mr.r;
+		}
+		vol_color = vol_color / (1 + vol_color * 2);
+
+		vol_color = vol_color * normalFactor + volColor * lightFactor;
+		vol_color *= shadowFactor;
+		blended_color = lerp(blended_color + vol_color, g_xgl_fog_color.xyz, fogWeight);
+	}else{
+		blended_color += volColor;
 	}
 
 #endif

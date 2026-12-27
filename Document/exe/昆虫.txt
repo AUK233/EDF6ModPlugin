@@ -1,0 +1,55 @@
+edf.dll+414708 - E8 D3FED700           - call edf.dll+11945E0
+弹壳破碎时 创建破碎弹壳
+
+1183069
+
+edf.dll+5427BF - E8 9C000000           - call edf.dll+542860
+这里应用范围伤害
+edf.dll+542CD4 - 0F84 34030000         - je edf.dll+54300E
+这里遍历所有需要伤害的对象
+
+edf.dll+54AAA4 - 8B 83 F8020000        - mov eax,[rbx+000002F8]
+蚂蚁受击时
+edf.dll+548122 - F3 0F10 87 F8020000   - movss xmm0,[rdi+000002F8]
+检查为0
+edf.dll+54840B - 44 0F2F 8F F8020000   - comiss xmm9,[rdi+000002F8]
+再次检查是否小于等于0
+edf.dll+6CB0ED - 41 8B 80 F8020000     - mov eax,[r8+000002F8]
+受击时检查，作用未知
+
+edf.dll+413034 - 48 8B 5C 24 30        - mov rbx,[rsp+30]
+删除蛋壳
+
+edf.dll+40F6BA - 48 8B 8D A0010000     - mov rcx,[rbp+000001A0]
+删除蚂蚁
+
+edf.dll+4A8E6F - FF 90 80010000        - call qword ptr [rax+00000180]
+设置死亡状态
+edf.dll+5485F9 - FF 90 90000000        - call qword ptr [rax+00000090]
+也就是这里call的
+
+edf.dll+40A7A8 - E8 33A12D00           - call edf.dll+6E48E0
+跳过这里就不会卡了
+edf.dll+4A8DE2
+edf.dll+4A8E44
+这两个地方跳过会增加帧数
+
+edf.dll+548162 - F3 0F58 87 F8020000   - addss xmm0,[rdi+000002F8]
+造成伤害
+
+edf.dll+81F804 - 48 8B 05 85308901     - mov rax,[edf.dll+20B2890]
+
+edf.dll+891E79 - 48 8B 05 100A8201     - mov rax,[edf.dll+20B2890]
+这里更改了伤害显示的类型
+edf.dll+8225D7 - 44 8B BC 11 34030000  - mov r15d,[rcx+rdx+00000334]
+这里读伤害显示类型，如果是固定位置的话
+edf.dll+8217DD - 49 8B 4F 28           - mov rcx,[r15+28]
+固定位置的伤害显示时读这里
+
+edf.dll+114284 - 89 41 50              - mov [rcx+50],eax
+这里写入的弹头命中的伤害
+
+edf.dll+54810F - 41 0F2F F1            - comiss xmm6,xmm9
+这里的xmm6影响伤害显示的数值
+edf.dll+54823D - FF 90 A8000000        - call qword ptr [rax+000000A8]
+这个函数决定绘制伤害，rcx是对象vft

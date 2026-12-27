@@ -1,4 +1,6 @@
-#include "pch.h"
+﻿#include "pch.h"
+#include <iostream>
+#include <fstream>
 
 #include "Base/g_system.h"
 #include "0SL_executor.h"
@@ -18,6 +20,7 @@ extern "C"{
 	extern int Config_PostProcess;
 	extern int Config_PostProcessTexIndex;
 	extern int Config_DLSS;
+	extern int Config_DLSSPreset;
 	extern int Config_OnDX12;
 	extern int Config_DLSSFG;
 }
@@ -45,6 +48,7 @@ void __fastcall streamline_InitializeSLPointers() {
 	g_StreamLineProcessor = p;
 
 	p->m_status = StreamLineProcessorStatus_t::eFailed;
+	InitializeSRWLock(&p->m_xessLogLock);
 	p->Reset();
 }
 
@@ -198,10 +202,24 @@ void __fastcall streamline_Initialize(ID3D11Device* device, ID3D11DeviceContext*
 		break;
 	case StreamLineProcessorStatus_t::eVULKAN: {
 		auto vk = pSL->vk;
-		slresult = NVSDK_NGX_VULKAN_Init_with_ProjectID(game_guid, NVSDK_NGX_ENGINE_TYPE_CUSTOM, game_version, log_path, vk->m_vkInstance, vk->m_vkPhysDevice, vk->m_vkDevice, nullptr, nullptr, pFeatureInfo);
+		// check nvx is exist
+		slresult = NVSDK_NGX_Result_FAIL_NotInitialized;
+		if (Config_DLSSPreset != 190 && vk->CheckNVXExist()) {
+			//MessageBoxW(NULL, L"enter dlss", L"info", MB_OK);
+			slresult = NVSDK_NGX_VULKAN_Init_with_ProjectID(game_guid, NVSDK_NGX_ENGINE_TYPE_CUSTOM, game_version, log_path, vk->m_vkInstance, vk->m_vkPhysDevice, vk->m_vkDevice, nullptr, nullptr, pFeatureInfo);
+		}
+
 		if (slresult != NVSDK_NGX_Result_Success) {
-			streamline_TriggerFailureResult((UINT32)slresult + 0x300, pSL);
-			return;
+			auto xessResult = pSL->XessInit();
+			if (xessResult != XESS_RESULT_SUCCESS) {
+				streamline_TriggerFailureResult((UINT32)xessResult + 0x300, pSL);
+				return;
+			}
+			// set log
+#if defined(SLDEBUG)
+			//MessageBoxW(NULL, L"enter xess", L"info", MB_OK);
+			xessSetLoggingCallback(pSL->m_xessContext, XESS_LOGGING_LEVEL_DEBUG, streamline_XeSSLoggingCallback);
+#endif
 		}
 
 		break;
@@ -477,7 +495,9 @@ void* __fastcall streamline_ExecuteSR(Pg_D3D11DeviceInfo pD3D, int OutOffset, vo
 	int hasDLSS = 0;
 	ID3D11UnorderedAccessView** outColor = 0;
 	if (pSL) {
-		if (pSL->m_srFeature && g_bPostProcess[1]) hasDLSS = 1;
+		if (g_bPostProcess[1] && (pSL->m_srFeature || pSL->m_xessContext)) {
+			hasDLSS = 1;
+		}
 
 		if (pSL->g_gameSceneResourceUAV) outColor = &pSL->g_gameSceneResourceUAV;
 	}
@@ -633,4 +653,28 @@ void __fastcall streamline_SwitchStatus(int index) {
 	default: return;
 	}
 	// end
+}
+
+void streamline_XeSSLoggingCallback(const char* message, xess_logging_level_t loggingLevel) {
+	auto pSL = g_StreamLineProcessor;
+	if (!pSL) return;
+
+	auto now = std::chrono::system_clock::now();
+	auto time = std::chrono::system_clock::to_time_t(now);
+
+	AcquireSRWLockExclusive(&pSL->m_xessLogLock);
+
+	std::ofstream XeSSLogFile;
+
+	XeSSLogFile.open("Z:/TEMP/xess_debug.log", std::ios::out | std::ios::app);
+
+	XeSSLogFile << std::put_time(std::localtime(&time), "%Y-%m-%d %H:%M:%S")
+		<< " [" << loggingLevel << "] "
+		<< (message ? message : "(null message)")
+		<< std::endl;
+
+	XeSSLogFile.flush();
+	XeSSLogFile.close();
+
+	ReleaseSRWLockExclusive(&pSL->m_xessLogLock);
 }

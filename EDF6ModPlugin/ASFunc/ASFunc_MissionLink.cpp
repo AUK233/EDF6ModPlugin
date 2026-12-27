@@ -2,8 +2,13 @@
 #include "../utiliy.h"
 #include "../commonNOP.h"
 
+#include "EDFPointerStruct.hpp"
 #include "ASFunc_OriginalFunctions.h"
 #include "ASFunc_MissionLink.h"
+
+extern "C" {
+	extern uintptr_t ptr_edf20B2988;
+}
 
 bool* pMissionLinkData;
 constexpr int MissionLinkDataSize = 3.5 * 1024;
@@ -42,6 +47,36 @@ namespace angelscriptFunc {
 			return pMissionLinkData[index];
 		default: return false;
 		}
+	}
+
+	// other
+	void GivePlayerBox(int armor, int weapon) {
+		Pedf20B2988 p20B2988 = *(Pedf20B2988*)ptr_edf20B2988;
+
+		p20B2988->TotalWeaponBox += weapon;
+		p20B2988->AcquiredWeaponBox += weapon;
+
+		p20B2988->TotalArmorBox += armor;
+		p20B2988->AcquiredArmorBox += armor;
+
+		/*std::wstring wstr = L"GivePlayerBox(" + std::to_wstring(armor) + L")";
+		MessageBoxW(nullptr, wstr.c_str(), L"check", MB_OK);*/
+	}
+
+	void GivePlayerBonusBox(int difficulty) {
+		Pedf20B2988 p20B2988 = *(Pedf20B2988*)ptr_edf20B2988;
+
+		// weapon
+		UINT32 BonusWeapon = p20B2988->TotalWeaponBox - p20B2988->AcquiredWeaponBox;
+		BonusWeapon /= 2;
+		if (difficulty < 3) BonusWeapon /= 2;
+
+		p20B2988->AcquiredWeaponBox += BonusWeapon;
+
+		// armor
+		UINT32 BonusArmor = p20B2988->TotalArmorBox - p20B2988->AcquiredArmorBox;
+		BonusArmor /= 2;
+		p20B2988->AcquiredArmorBox += BonusArmor;
 	}
 	// end
 }

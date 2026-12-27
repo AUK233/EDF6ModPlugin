@@ -66,6 +66,9 @@
     <Filter Include="SourceFiles\Object\Enemy\Insect">
       <UniqueIdentifier>{621d138f-3b8e-40e1-8782-609523a39183}</UniqueIdentifier>
     </Filter>
+    <Filter Include="SourceFiles\System\screen\DLSS\xess">
+      <UniqueIdentifier>{2ab26859-ec3b-45df-8f13-7f49de099f1b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -371,6 +374,24 @@
     <ClInclude Include="Enemy\Insect\GiantAntEgg.h">
       <Filter>SourceFiles\Object\Enemy\Insect</Filter>
     </ClInclude>
+    <ClInclude Include="Enemy\1EnemyCommon.h">
+      <Filter>SourceFiles\Object\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Base\g_gameSync.h">
+      <Filter>SourceFiles\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="EDF\Vehicle\EDFVehicle404_Tank.h">
+      <Filter>SourceFiles\Object\EDF\Vehicle</Filter>
+    </ClInclude>
+    <ClInclude Include="System\screen\DLSS\xess\xess.h">
+      <Filter>SourceFiles\System\screen\DLSS\xess</Filter>
+    </ClInclude>
+    <ClInclude Include="System\screen\DLSS\xess\xess_vk.h">
+      <Filter>SourceFiles\System\screen\DLSS\xess</Filter>
+    </ClInclude>
+    <ClInclude Include="ASMCommonData.hpp">
+      <Filter>SourceFiles</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dllmain.cpp">
@@ -550,6 +571,15 @@
     <ClCompile Include="Enemy\Insect\GiantAntEgg.cpp">
       <Filter>SourceFiles\Object\Enemy\Insect</Filter>
     </ClCompile>
+    <ClCompile Include="Enemy\1EnemyCommon.cpp">
+      <Filter>SourceFiles\Object\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Base\g_gameSync.cpp">
+      <Filter>SourceFiles\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="EDF\Vehicle\EDFVehicle404_Tank.cpp">
+      <Filter>SourceFiles\Object\EDF\Vehicle</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <MASM Include="ASMhookGameSystem.asm">
@@ -606,6 +636,12 @@
     <MASM Include="Enemy\Insect\GiantAntEggASM.asm">
       <Filter>SourceFiles\Object\Enemy\Insect</Filter>
     </MASM>
+    <MASM Include="EDF\Vehicle\EDFVehicle404_TankASM.asm">
+      <Filter>SourceFiles\Object\EDF\Vehicle</Filter>
+    </MASM>
+    <MASM Include="System\screen\1FullAOASM.asm">
+      <Filter>SourceFiles\System\screen</Filter>
+    </MASM>
   </ItemGroup>
   <ItemGroup>
     <None Include="DirectXTK\SimpleMath.inl">
@@ -618,6 +654,9 @@
   <ItemGroup>
     <Library Include="System\screen\DLSS\lib\nvsdk_ngx_d.lib">
       <Filter>SourceFiles\System\screen\DLSS\lib</Filter>
+    </Library>
+    <Library Include="System\screen\DLSS\xess\libxess.lib">
+      <Filter>SourceFiles\System\screen\DLSS\xess</Filter>
     </Library>
   </ItemGroup>
 </Project>

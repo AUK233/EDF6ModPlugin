@@ -161,6 +161,7 @@ namespace D3D{
 		PFN_vkGetImageMemoryRequirements vkGetImageMemoryRequirements = nullptr;
 		PFN_vkCreateImageView vkCreateImageView = nullptr;
 		PFN_vkDestroyImageView vkDestroyImageView = nullptr;
+		PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;
 		// function end =====================================
 
 		HMODULE vulkanModule = nullptr;
@@ -192,6 +193,20 @@ namespace D3D{
 			vkGetImageMemoryRequirements = (PFN_vkGetImageMemoryRequirements)GetProcAddress(vulkanModule, "vkGetImageMemoryRequirements");
 			vkCreateImageView = (PFN_vkCreateImageView)GetProcAddress(vulkanModule, "vkCreateImageView");
 			vkDestroyImageView = (PFN_vkDestroyImageView)GetProcAddress(vulkanModule, "vkDestroyImageView");
+			vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)GetProcAddress(vulkanModule, "vkGetInstanceProcAddr");
+		}
+
+		bool CheckNVXExist() {
+			auto getDeviceProcAddr = reinterpret_cast<PFN_vkGetDeviceProcAddr>(
+				vkGetInstanceProcAddr(m_vkInstance, "vkGetDeviceProcAddr")
+			);
+			if (!getDeviceProcAddr) return false;
+
+			return getDeviceProcAddr(m_vkDevice, "vkCreateCuModuleNVX") != nullptr
+				&& getDeviceProcAddr(m_vkDevice, "vkCreateCuFunctionNVX") != nullptr;
+
+
+			return false;
 		}
 
 		void CreateFence() {

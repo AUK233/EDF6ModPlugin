@@ -65,8 +65,8 @@ cbuffer lightning_params : register(b1) {
 };
 
 //===========================================================
-Texture2D<float2> g_metallic_roughness : register(t0);
 Texture2D<float3> g_normalXYZ : register(t2);
+Texture2D<float2> g_metallic_roughness : register(t3);
 Texture2D<float4> g_viewXYZ_id : register(t4);
 Texture2DArray<float> g_shadow_depth : register(t15);
 
@@ -250,7 +250,12 @@ void CS_main(uint3 threadID : SV_DispatchThreadID)
 	float3 N = g_normalXYZ[pixel];
 	float nlen = length(N);
 	if (nlen <= 0.001) { return; }
-	N /= nlen;
+	//N /= nlen;
+
+	float2 mr = g_metallic_roughness[pixel];
+	float3 absNormal = abs(N);
+	bool badNormal = (absNormal.x < 0.5) && (absNormal.x < 0.5) && (absNormal.x < 0.5);
+	if (mr.g > 0.9999 && badNormal) { return; }
 
 	// 闪电方向 = 主光方向，与主 CS 的 NdotLight 完全一致
 	float3 L = g_xgl_light[0].m_vector;
@@ -259,7 +264,6 @@ void CS_main(uint3 threadID : SV_DispatchThreadID)
 	// 主光阴影：0=完全阴影，1=完全照亮
 	float mainShadow = CalculateShadow(viewPos);
 
-	float2 mr = g_metallic_roughness[pixel];
 	float metallic  = saturate(mr.x);
 	float roughness = saturate(max(mr.y, 0.04));
 

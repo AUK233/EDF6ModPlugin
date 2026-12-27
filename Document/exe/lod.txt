@@ -1,0 +1,25 @@
+edf.dll+11E0ED - 41 C7 46 5C CDCCCC3D  - mov [r14+5C],3DCCCCCD
+设置最小草密度
+
+edf.dll+11DF25 - 44 0F2F C6            - comiss xmm8,xmm6
+可能是草可视距离
+
+edf.dll+14BD13 - 75 21                 - jne edf.dll+14BD36
+jmp以后就没有lod，但是不管可视范围
+
+edf.dll+14BD56 - 75 1C                 - jne edf.dll+14BD74
+这里jmp以后可视距离就会变为500，但是不管草
+
+edf.dll+119E64 - 0F85 56050000         - jne edf.dll+11A3C0
+这里jmp以后就不显示草了
+
+edf.dll+164B53 - C7 83 B4010000 00009642 - mov [rbx+000001B4],42960000
+草的可视距离
++1b0也是草密度，越小越密，存疑，可能是最小可视距离
+
+edf.dll+161D48 - E8 832B0000           - call edf.dll+1648D0
+这里进行的草的初始化
+
+edf.dll+6BCB13 - F3 0F11 B4 01 E8000000  - movss [rcx+rax+000000E8],xmm6
+写入单位的lod距离的平方
+edf.dll+6BC475 这里jmp可以跳过lod

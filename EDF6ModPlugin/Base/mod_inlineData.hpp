@@ -5,6 +5,14 @@ namespace MOD {
 		return *(UINT32*)pData;
 	}
 
+	inline float ReadFP32Data(void* pData) {
+		return *(float*)pData;
+	}
+
+	inline uintptr_t ReadPTRData(void* pData) {
+		return *(uintptr_t*)pData;
+	}
+
 	inline void WriteInt32Data(void* pData, int value) {
 		*(int*)pData = value;
 	}

@@ -106,6 +106,7 @@ void HookFunction_D3D11(PBYTE hmodEXE){
 	if (Config_DLSS || Config_FullAO) {
 		HookFunction_D3D11_FullAO();
 	}
+	HookFunction_D3D11_EnhanceGraphics();
 }
 
 typedef void(__stdcall* ID3D11DeviceContext_OMSetRenderTargets)(ID3D11DeviceContext* pContext, UINT NumViews, ID3D11RenderTargetView** ppRenderTargetViews, ID3D11DepthStencilView* pDepthStencilView);

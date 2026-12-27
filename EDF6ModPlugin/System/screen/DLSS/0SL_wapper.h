@@ -1,6 +1,7 @@
 #pragma once
 #include <d3d11on12.h>
 #include "System/0GDXGI.h"
+#include "xess/xess.h"
 
 void __fastcall streamline_TriggerFailureResult(UINT32 slresult, void* sl);
 void __fastcall streamline_InitializeSLPointers();
@@ -31,3 +32,4 @@ extern "C"{
 // 3 is change post process lut
 // 4 is change mfg count
 void __fastcall streamline_SwitchStatus(int index);
+void streamline_XeSSLoggingCallback(const char* message, xess_logging_level_t loggingLevel);

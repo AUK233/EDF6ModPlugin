@@ -7,6 +7,7 @@
 #include "Class/EDFSoldierHeavyArmor.h"
 
 #include "Vehicle/EDFVehicle403_Tank.h"
+#include "Vehicle/EDFVehicle404_Tank.h"
 
 #include "0BaseEDF.h"
 
@@ -18,6 +19,7 @@ void __fastcall HookFunction_EDFseries(PBYTE hmodDLL) {
 
 	EDF_HookFunction_Vehicle(hmodDLL);
 	EDF_HookFunction_Vehicle403_Tank(hmodDLL);
+	EDF_HookFunction_Vehicle404_Tank(hmodDLL);
 }
 
 extern "C" {

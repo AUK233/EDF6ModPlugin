@@ -97,7 +97,27 @@ edf.dll+112DAB6 - F3 0F11 86 D0040000   - movss [rsi+000004D0],xmm0
 g_shadow_far_fade实际是这里写入的
 rsi是edf.dll+2139A98
 
+
+
 ======================================
+
+edf.dll+112584A - C7 83 10030000 00401CC6 - mov [rbx+00000310],C61C4000
+这里重置阴影距离
+edf.dll+1124868 - 89 81 90000000        - mov [rcx+00000090],eax
+写入
+edf.dll+112DA0C - F3 0F10 4B 60         - movss xmm1,[rbx+60]
+读取
+
+edf.dll+1130AFC - E8 0F3DFFFF           - call edf.dll+1124810
+这里call的复制阴影参数
+
+edf.dll+1FEEEB0
+看起来是它的值
+edf.dll+1FEEE80
+可能是这两个共同构成阴影距离
+
+======================================
+
 
 edf.dll+111B362 - 48 89 9F 90000000     - mov [rdi+00000090],rbx
 这里写入交换链
@@ -133,4 +153,8 @@ edf.dll+1142440 玩家的pRTV的结构的清零
 edf.dll+1199AD3 写入玩家的pRTV 大小0x118因为edf.dll+11999C8的还要+10
 
 
+
+
+176AC40h
+可能是绘制远处树
 

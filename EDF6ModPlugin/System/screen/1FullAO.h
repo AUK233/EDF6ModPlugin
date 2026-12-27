@@ -1,6 +1,8 @@
 #pragma once
 #include <d3d11.h>
 
+void __fastcall HookFunction_D3D11_EnhanceGraphics();
+void __fastcall HookFunction_D3D11_EnhanceShadow();
 void __fastcall HookFunction_D3D11_FullAO();
 void __fastcall HookFunction_D3D11_FullAO_Install(ID3D11Device* device);
 void __fastcall D3D11_FullAO_ReloadComputeShader();

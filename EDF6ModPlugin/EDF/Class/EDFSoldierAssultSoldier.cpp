@@ -77,7 +77,7 @@ void __fastcall AssultSoldier_Initialization(P_NEW_AssultSoldier pIn) {
 	pIn->m_bIsNoDamage = false;
 	pIn->m_rollingDistance = c_AssultSoldier_rollingDistance;
 	pIn->m_rollingMODDuration = c_AssultSoldier_rollingMODDuration;
-	pIn->m_rollingNoDamageDuration = 0;
+	pIn->m_rollingNoDamageDuration = c_AssultSoldier_rollingNoDamageDuration;
 }
 
 

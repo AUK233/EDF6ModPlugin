@@ -13,6 +13,7 @@
 #include "../patch/patchMain.hpp"
 #include "updateMissionPack.hpp"
 #include "updateMainSystem.hpp"
+#include "ASMCommonData.hpp"
 
 #include "cmd/cmd_hotkey.h"
 #include "cmd/cmd_GetINI.h"

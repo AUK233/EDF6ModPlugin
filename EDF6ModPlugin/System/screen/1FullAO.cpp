@@ -16,11 +16,164 @@
 
 extern "C" {
 	extern int Config_FullAO;
+	extern int Config_EnhanceShadow;
+	extern int Config_LOD;
+	extern int Config_GrassDistance;
+	extern int Config_GrassDensity;
 }
 extern PBYTE hmodDLL;
 extern D3D::PStreamLineProcessor g_StreamLineProcessor;
 
 D3D::PEnhanceFullAO g_EnhanceFullAO = 0;
+
+
+extern "C" {
+	void __fastcall ASMD3D11_SetGrassDensity();
+	float D3D11_NewGrassDensity;
+}
+
+void __fastcall HookFunction_D3D11_EnhanceGraphics() {
+	HookFunction_D3D11_EnhanceShadow();
+
+	// lod ===================================================
+	{
+		bool bMapLod = false;
+		bool bUnitLod = false;
+		auto lod = Config_LOD;
+		if (lod) {
+			if (lod == 1) {
+				bMapLod = true;
+			} else if (lod == 2) {
+				bUnitLod = true;
+			}
+			else {
+				bMapLod = true;
+				bUnitLod = true;
+			}
+		}
+
+		// edf.dll+14BD13
+		if (bMapLod) {
+			BYTE mapLod[] = {
+				0xEB, 0x21
+			};
+			WriteHookToProcess((void*)(hmodDLL + 0x14BD13), mapLod, 2U);
+		}
+
+		// edf.dll+6BC475
+		if (bUnitLod) {
+			BYTE unitLod[] = {
+				0xE9, 0xC6, 0x06, 0x00, 0x00, 0x90
+			};
+			WriteHookToProcess((void*)(hmodDLL + 0x6BC475), unitLod, 6U);
+		}
+	}
+
+	// Grass Distance ========================================
+	if (Config_GrassDistance) {
+		float grassDistance = 75;
+		float grassDistance2 = 150; // unknown utility
+		switch (Config_GrassDistance) {
+		case 1:
+			grassDistance = 150;
+			grassDistance2 = 225;
+			break;
+		case 2:
+			grassDistance = 250;
+			grassDistance2 = 325;
+			break;
+		case 3:
+			grassDistance = 500;
+			grassDistance2 = 600;
+			break;
+		case 4:
+			grassDistance = 1000;
+			grassDistance2 = 1100;
+			break;
+		default: break;
+		}
+		// edf.dll+164B53
+		WriteHookToProcess((void*)(hmodDLL + 0x164B53 + 6), &grassDistance, 4);
+		// edf.dll+164B35
+		WriteHookToProcess((void*)(hmodDLL + 0x164B35 + 6), &grassDistance2, 4);
+	}
+	// Grass Density =========================================
+	if (Config_GrassDensity) {
+		D3D11_NewGrassDensity = 1;
+		switch (Config_GrassDensity) {
+		case 1:
+			D3D11_NewGrassDensity = 1.0 / 2;
+			break;
+		case 2:
+			D3D11_NewGrassDensity = 1.0 / 4;
+			break;
+		case 3:
+			D3D11_NewGrassDensity = 1.0 / 8;
+			break;
+		case 4:
+			D3D11_NewGrassDensity = 1.0 / 16;
+			break;
+		default: break;
+		}
+		// EDF.dll+11E0D9
+		hookGameBlock14((void*)(hmodDLL + 0x11E0D9), (uintptr_t)ASMD3D11_SetGrassDensity);
+	}
+	// end
+}
+
+void __fastcall HookFunction_D3D11_EnhanceShadow() {
+	auto enable = Config_EnhanceShadow;
+	if (!enable) return;
+
+	int shadow_resolution = 8 * 1024;
+	float shadow_distance[2];
+	shadow_distance[0] = 27.5 * 4;
+	shadow_distance[1] = 1000;
+
+	switch (enable) {
+	case 1:
+		shadow_resolution = 4 * 1024;
+		shadow_distance[0] = 27.5;
+		shadow_distance[1] = 120;
+		break;
+	case 2:
+		shadow_resolution = 2 * 1024;
+		shadow_distance[0] = 27.5 * 2;
+		shadow_distance[1] = 250;
+		break;
+	case 3:
+		shadow_resolution = 2 * 1024;
+		shadow_distance[0] = 27.5 * 3;
+		shadow_distance[1] = 500;
+		break;
+	case 4:
+		shadow_resolution = 4 * 1024;
+		shadow_distance[0] = 27.5 * 3;
+		shadow_distance[1] = 500;
+		break;
+	case 5:
+		shadow_resolution = 4 * 1024;
+		break;
+	case 6: break;
+	case 7:
+		shadow_resolution = 16 * 1024;
+		break;
+	case 512:
+		shadow_resolution = 512;
+		shadow_distance[0] = 27.5;
+		shadow_distance[1] = 120;
+		break;
+	default: break;
+	}
+
+	// edf.dll+11918EE
+	WriteHookToProcess((void*)(hmodDLL + 0x11918EE + 1), &shadow_resolution, 4);
+	// ======================
+	// edf.dll+1FEEE80
+	WriteHookToProcess((void*)(hmodDLL + 0x1FEEE80), shadow_distance, 8);
+	// edf.dll+1FEEEB0
+	WriteHookToProcess((void*)(hmodDLL + 0x1FEEEB0), shadow_distance, 8);
+}
 
 void __fastcall HookFunction_D3D11_FullAO() {
 	// edf.dll+11E3786
@@ -166,6 +319,7 @@ void __fastcall D3D11_FullAO_MixGroundAndSky(void* noRCX, Pg_D3D11DeviceInfo pD3
 	context->CSSetShaderResources(0, 1, &inT0);
 
 	context->CSSetShaderResources(2, 1, &pRender->GBuffer.RT[2].pInfo->pSRV);
+	context->CSSetShaderResources(3, 1, &pRender->GBuffer.RT[4].pInfo->pSRV);
 	context->CSSetShaderResources(4, 1, &pRender->GBuffer.RT[5].pInfo->pSRV);
 	context->CSSetShaderResources(15, 1, &pRender->g_shadow_depth.pInfo->pSRV);
 
@@ -179,7 +333,8 @@ void __fastcall D3D11_FullAO_MixGroundAndSky(void* noRCX, Pg_D3D11DeviceInfo pD3
 
 	ID3D11ComputeShader* mixCS = nullptr;
 	auto pAO = g_EnhanceFullAO;
-	if (pAO && pAO->m_level > 2){
+	auto g_shadow_intensity = pRender->xgl_additional_light_setting.g_shadow_intensity;
+	if (g_shadow_intensity > 0.0001f && pAO && pAO->m_level > 2){
 		mixCS = pAO->m_csMixSky;
 	}
 	else {
@@ -197,7 +352,6 @@ void __fastcall D3D11_FullAO_MixGroundAndSky(void* noRCX, Pg_D3D11DeviceInfo pD3
 	if (pAO) {
 		auto hasLightning = pAO->UpdateLightning(pRender, context);
 		if (hasLightning) {
-			context->CSSetShaderResources(0, 1, &pRender->GBuffer.RT[4].pInfo->pSRV);
 			context->Dispatch(ThreadGroupCount.Width, ThreadGroupCount.Height, 1);
 		}
 	}
@@ -214,6 +368,7 @@ void __fastcall D3D11_FullAO_MixGroundAndSky(void* noRCX, Pg_D3D11DeviceInfo pD3
 	pD3D->pCurrentCSShader = 0;
 	pD3D->pCurrentCSShaderResourceView[0] = 0;
 	pD3D->pCurrentCSShaderResourceView[2] = 0;
+	pD3D->pCurrentCSShaderResourceView[3] = 0;
 	pD3D->pCurrentCSShaderResourceView[4] = 0;
 	pD3D->pCurrentCSShaderResourceView[15] = 0;
 	pD3D->pCurrentCSUnorderedAccessViews[0] = 0;
@@ -229,6 +384,7 @@ void __fastcall D3D11_FullAO_MixGroundAndSky(void* noRCX, Pg_D3D11DeviceInfo pD3
 	ID3D11ShaderResourceView* nullSRV = nullptr;
 	context->CSSetShaderResources(0, 1, &nullSRV);
 	context->CSSetShaderResources(2, 1, &nullSRV);
+	context->CSSetShaderResources(3, 1, &nullSRV);
 	context->CSSetShaderResources(4, 1, &nullSRV);
 	context->CSSetShaderResources(15, 1, &nullSRV);
 

@@ -45,4 +45,16 @@ r13是rdi+38的地址
 edf.dll+231899 - 48 89 7E 10           - mov [rsi+10],rdi
 写入弹头的物理部分指针
 
+==================================
+
+edf.dll+886245 - 8B 48 4C              - mov ecx,[rax+4C]
+选择任务时获取当前难度
+
+edf.dll+DC0A0 - 89 51 4C              - mov [rcx+4C],edx
+设置到当前难度
+
+edf.dll+8A7703 - E8 984983FF           - call edf.dll+DC0A0
+从这里call的
+
+
 
